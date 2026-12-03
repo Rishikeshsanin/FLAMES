@@ -12,7 +12,7 @@ test('public research API refuses missing, admin and direct database URLs before
   await assert.rejects(rpc('record_feedback',{}),/identity\/configuration is invalid/);
   process.env.FLAMES_PUBLIC_DATABASE_URL='postgres://flames_lab_admin.nowlwprtcnieihelqjoa:placeholder@fake-test.pooler.supabase.com:6543/postgres?sslmode=require';
   await assert.rejects(rpc('record_feedback',{}),/identity\/configuration is invalid/);
-  await assert.rejects(rpc('delete_session_data',{}),/Unapproved FLAMES RPC/);
+  await assert.rejects(rpc('delete_session_data',{}),/identity\/configuration is invalid/);
   await assert.rejects(rpc('admin_dashboard',{}),/Unapproved FLAMES RPC/);
  }finally{
   if(before===undefined)delete process.env.FLAMES_PUBLIC_DATABASE_URL;
