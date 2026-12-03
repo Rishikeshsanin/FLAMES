@@ -59,7 +59,7 @@ begin
     on conflict do nothing;
   end if;
   return jsonb_build_object('attempt_id',p_attempt_id,'stored',true,'duplicate',not v_inserted);
-end $function$
+end $function$;
 
 -- Existing token-verified deletion is available only to the FLAMES submitter role.
 grant execute on function flames.delete_session_data(uuid,text) to flames_public_submitter;
