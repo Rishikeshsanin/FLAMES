@@ -60,8 +60,11 @@
       <aside class="consent-box entry-consent" aria-label="How your entries are used">
        <strong>♡ a little note from the Universe</strong> 
        <p>It's just a little game, cutie… 💗, But who says you can't manifest a little magic? ✨ Whatever the letters say, don't let them decide your love story. Believe in beautiful possibilities, cherish the little moments, and let your heart be brave. After all, you've only got one life to make memories worth smiling about. ♡</p>
-       <!-- <small class="entry-storage-disclosure">♡ Both entered names, the date, your FLAMES result, and any feedback are saved for testing in our private dashboard. Names are kept up to 30 days; other records up to 90 days.</small> -->
-       <!-- <small>No account, use ,have fun , or public history. Please enter only names you are comfortable submitting.</small> -->
+       <small class="entry-storage-disclosure">♡ Your game works without saving anything. If you opt in, your FLAMES results, feedback and a pseudonymous session ID are kept until you delete them. Names are used to verify the calculation but are not saved unless you also opt in below. There is no public history.</small>
+       <label class="storage-option"><input type="checkbox" id="storeResultsConsent"/> Save my results and feedback for long-term private testing (until I delete them).</label>
+       <label class="storage-option"><input type="checkbox" id="storeNamesConsent" disabled/> Also keep BOTH entered names and any supplied name variations until deletion. I confirm I have permission from both people named.</label>
+       <button type="button" class="text-button storage-delete" id="deleteSavedHistory">Delete my stored FLAMES history on this browser</button>
+       <small class="entry-storage-disclosure">Your choices affect only new plays. A deletion request removes your saved session data. If you change devices or clear browser storage, contact the site operator to request erasure.</small>
       </aside>
       <button type="submit" class="primary-button magic-button">let the magic begin <span aria-hidden="true">✦</span></button>
      </form>
