@@ -25,7 +25,9 @@ for(const width of [320,390,430,768,1366]){
   await page.locator('#firstName').fill('Rishi');
   await page.locator('#secondName').fill('Maria');
   await page.locator('#speed').selectOption('quick');
-  if(!(await page.locator('.entry-consent').textContent()).includes('saved for testing'))throw new Error('missing storage notice');
+  if(!(await page.locator('.entry-consent').textContent()).includes('long-term private testing'))throw new Error('missing retention notice');
+  await page.locator('#storeResultsConsent').check();
+  await page.locator('#storeNamesConsent').check();
   await page.locator('#nameForm button[type="submit"]').click();
   await page.locator('#strikeScene').waitFor({state:'visible'});
   const actual=calculateFlames('Rishi','Maria');

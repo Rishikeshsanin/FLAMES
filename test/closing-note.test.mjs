@@ -14,9 +14,9 @@ test('closing message celebrates living and kindness without promising a FLAMES 
 });
 test('entry notice remains clear without duplicate footer privacy panel',()=>{
  assert.match(markup,/class="[^"]*entry-consent/);
- assert.match(markup,/both entered names/i);
- assert.match(markup,/saved for testing/);
- assert.match(markup,/Names are kept up to 30 days/);
+ assert.match(markup,/both people named/i);
+ assert.match(markup,/long-term private testing/);
+ assert.match(markup,/names are used to verify the calculation but are not saved unless/i);
  assert.doesNotMatch(markup,/class="privacy-note"/);
  assert.doesNotMatch(markup,/href="#privacy"/);
  assert.doesNotMatch(styles,/\\.privacy-note/);

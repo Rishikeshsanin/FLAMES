@@ -27,3 +27,9 @@
 @media(max-width:820px){.love-letter-section{margin:48px 20px 20px;padding:64px 24px 53px}.love-letter-spark-left{left:4%}.love-letter-spark-right{right:5%}}
 @media(max-width:540px){h1 em{white-space:normal}.hero-copy,.hero-art{width:100%;max-width:100%}.art-orbit{max-width:94%}.art-note{right:0;max-width:70%}.love-letter-section{margin:34px 14px 8px;padding:49px 17px 42px;border-radius:27px}.love-letter-heart{width:55px;height:55px;font-size:34px;margin-bottom:20px}.love-letter-overline{font-size:9px;letter-spacing:.16em}.love-letter-section h2{font-size:clamp(36px,10vw,50px)}.love-letter-script{font-size:31px}.love-letter-body{font-size:13px;line-height:1.85}.love-letter-pills{gap:7px;margin-top:24px}.love-letter-pills span{font-size:10px;padding:8px 12px}.love-letter-spark{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.love-letter-heart,.love-letter-spark{animation:none}}
+
+/* Only the optional retention controls; keep the game design unchanged. */
+.storage-option{display:flex;align-items:flex-start;gap:9px;margin:10px 0 0;font-size:12px;line-height:1.5;color:#87425f;text-align:left;cursor:pointer}
+.storage-option input{flex:none;margin-top:2px;accent-color:#d1427c;width:16px;height:16px}
+.storage-option:has(input:disabled){opacity:.55}
+.storage-delete{display:block;margin:12px auto 0;font-size:12px;text-decoration:underline}

@@ -10,20 +10,26 @@ const cleanName = value => typeof value === 'string' ? value.normalize('NFC').tr
 export default async function handler(req, res) {
   if (!allowedOrigin(req)) return send(res, 403, {error:'Origin is not allowed'});
   if (req.method === 'OPTIONS') {
-    res.setHeader('allow','POST, PATCH, OPTIONS');
+    res.setHeader('allow','POST, PATCH, DELETE, OPTIONS');
     return send(res,204,{});
   }
-  if (!['POST','PATCH'].includes(req.method)) {
-    res.setHeader('allow','POST, PATCH, OPTIONS');
+  if (!['POST','PATCH','DELETE'].includes(req.method)) {
+    res.setHeader('allow','POST, PATCH, DELETE, OPTIONS');
     return send(res,405,{error:'Method not allowed'});
   }
   const body = parseBody(req);
   if (!body) return send(res,400,{error:'Invalid JSON'});
-  if (!UUID.test(body.session_id || '') || !UUID.test(body.attempt_id || ''))
+  if (!UUID.test(body.session_id || '') || (req.method !== 'DELETE' && !UUID.test(body.attempt_id || '')))
     return send(res,400,{error:'Invalid identifier'});
   try {
+    if (req.method === 'DELETE') {
+      const token=String(body.deletion_token||'');
+      if(token.length<32||token.length>200)return send(res,400,{error:'Invalid deletion token'});
+      const data=await rpc('delete_session_data',{p_session_id:body.session_id,p_deletion_token_hash:hash(token)});
+      return send(res,200,{ok:true,data});
+    }
     if (req.method === 'POST') {
-      if (body.analytics_consent !== true || body.consent_version !== '2026-10-25')
+      if (body.analytics_consent !== true || !['2026-10-25','2026-12-04'].includes(body.consent_version))
         return send(res,400,{error:'Current consent is required'});
       const nameOne=cleanName(body.name_one),nameTwo=cleanName(body.name_two);
       if (!nameOne || !nameTwo || nameOne.length>120 || nameTwo.length>120)
@@ -60,6 +66,6 @@ export default async function handler(req, res) {
     }
     } catch (error) {
     console.error('FLAMES research request failed', {method:req.method,message:error.message});
-    return send(res,error.message.includes('rate')?429:503,{error:'Research service is temporarily unavailable'});
+    return send(res,error.message.includes('rate')?429:error.message.includes('deletion proof')?403:503,{error:'Research service is temporarily unavailable'});
   }
 }

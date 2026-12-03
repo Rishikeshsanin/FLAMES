@@ -62,11 +62,40 @@ test('only same-origin FLAMES project preview may submit from a preview hostname
  assert.equal(calls,1);
 });
 
-test('public deletion is unavailable; records can only be managed privately',async()=>{
- let called=false;setRpcTestDouble(async()=>{called=true;return {}});
- const result=response();
- await handler({method:'DELETE',headers:{origin:'https://flames-love-story.vercel.app'},body:{...ids,deletion_token:'x'.repeat(64)}},result);
- assert.equal(result.statusCode,405);
- assert.equal(called,false);
- assert.equal(result.headers.allow,'POST, PATCH, OPTIONS');
+test('owner can delete only with a matching session id and deletion token',async()=>{
+ let rpcName,rpcBody;
+ setRpcTestDouble(async(name,body)=>{rpcName=name;rpcBody=body;return {deleted:true}});
+ const result=response();await handler({method:'DELETE',headers:{origin:'https://flames-love-story.vercel.app'},body:{
+  session_id:ids.session_id,deletion_token:'x'.repeat(64)
+ }},result);
+ assert.equal(result.statusCode,200);
+ assert.equal(rpcName,'delete_session_data');
+ assert.equal(rpcBody.p_session_id,ids.session_id);
+ assert.match(rpcBody.p_deletion_token_hash,/^[a-f0-9]{64}$/);
+ assert.notEqual(rpcBody.p_deletion_token_hash,'x'.repeat(64));
+ const bad=response();
+ await handler({method:'DELETE',headers:{},body:{session_id:ids.session_id,deletion_token:'tiny'}},bad);
+ assert.equal(bad.statusCode,400);
+});
+test('new consent version permits result-only records without retaining names',async()=>{
+ let rpcBody;
+ setRpcTestDouble(async(_name,body)=>{rpcBody=body;return {stored:true}});
+ const res=response();await handler({method:'POST',headers:{origin:'https://flames-love-story.vercel.app'},body:{
+  ...ids,analytics_consent:true,names_consent:false,consent_version:'2026-12-04',
+  deletion_token:'x'.repeat(64),name_one:'Alex',name_two:'Maria'
+ }},res);
+ assert.equal(res.statusCode,201);
+ assert.equal(rpcBody.p_consent_version,'2026-12-04');
+ assert.equal(rpcBody.p_names_consent,false);
+ assert.equal(rpcBody.p_name_one,null);assert.equal(rpcBody.p_name_two,null);
+});
+test('new consent version supports explicit opt-in for retaining names',async()=>{
+ let rpcBody;
+ setRpcTestDouble(async(_name,body)=>{rpcBody=body;return {stored:true}});
+ const res=response();await handler({method:'POST',headers:{origin:'https://flames-love-story.vercel.app'},body:{
+  ...ids,analytics_consent:true,names_consent:true,consent_version:'2026-12-04',
+  deletion_token:'y'.repeat(64),name_one:'Alex',name_two:'Maria'
+ }},res);
+ assert.equal(res.statusCode,201);
+ assert.equal(rpcBody.p_names_consent,true);assert.equal(rpcBody.p_name_one,'Alex');assert.equal(rpcBody.p_name_two,'Maria');
 });
