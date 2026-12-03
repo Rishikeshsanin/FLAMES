@@ -12,7 +12,7 @@ const schemes = {
  S:['Siblings','✌','forever-together, partners-in-chaos energy!','PARTNERS IN CHAOS'],
  zero:['Perfect Tie','∞','every letter found its pair, so there are none left to count.','ALL LETTERS MATCHED']
 };
-const state = {a:'',b:'',data:null,run:0,sound:false,audio:null,feedback:null,attempt:null,parent:null,alternative:false,desired:null,session:null,deletionToken:null,recorded:false,previousResult:null,variations:[]};
+const state = {a:'',b:'',data:null,run:0,sound:false,audio:null,feedback:null,attempt:null,parent:null,alternative:false,desired:null,session:null,deletionToken:null,recorded:false,previousResult:null,variations:[],analyticsConsent:false,namesConsent:false};
 const timing = {dreamy:[1200,550,950],normal:[700,330,530],quick:[340,170,320]};
 const durations = () => timing[$('speed').value]||timing.dreamy;
 function scene(which) {
@@ -165,25 +165,26 @@ $('nameForm').onsubmit=e=>{
  if(calculateFlames(a,b).status==='invalid-input'){
   $('inputError').textContent='both names need at least one letter ♡';$('inputError').hidden=false;return;
  }
- $('inputError').hidden=true;newRound(a,b);
+ $('inputError').hidden=true;state.analyticsConsent=$('storeResultsConsent').checked;state.namesConsent=state.analyticsConsent && $('storeNamesConsent').checked;newRound(a,b);
 };
 $('skipSequence').onclick=()=>{++state.run;void eliminating(state.run);};
 $('skipElimination').onclick=()=>{++state.run;showResult(state.run);};
+$('storeResultsConsent').addEventListener('change',()=>{const enabled=$('storeResultsConsent').checked;$('storeNamesConsent').disabled=!enabled;if(!enabled)$('storeNamesConsent').checked=false;});
 function getSession(){
  if(state.session)return state.session;
  try{
-   const s=sessionStorage.getItem('flames-session-v1');
+   const s=localStorage.getItem('flames-session-v2');
    state.session=s||crypto.randomUUID();
-   sessionStorage.setItem('flames-session-v1',state.session);
+   localStorage.setItem('flames-session-v2',state.session);
  }catch{state.session=crypto.randomUUID()}
  return state.session;
 }
 function getDeletionToken(){
  if(state.deletionToken)return state.deletionToken;
  try{
-  const stored=sessionStorage.getItem('flames-delete-token-v1');
+  const stored=localStorage.getItem('flames-delete-token-v2');
   if(stored)state.deletionToken=stored;
-  else {state.deletionToken=crypto.randomUUID()+crypto.randomUUID();sessionStorage.setItem('flames-delete-token-v1',state.deletionToken)}
+  else {state.deletionToken=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem('flames-delete-token-v2',state.deletionToken)}
  }catch{state.deletionToken=crypto.randomUUID()+crypto.randomUUID()}
  return state.deletionToken;
 }
@@ -195,19 +196,22 @@ async function sendResearch(method,event){
  }catch{msg('sharing is temporarily unavailable — your game still works');return false}
 }
 async function recordAttempt(){
+ // Without opt-in the game runs entirely without a research write.
+ if(!state.analyticsConsent)return false;
  // Only a new calculation creates an attempt. Replaying does not.
  const attempt=state.attempt,session=getSession();
  const ok=await sendResearch('POST',{
   session_id:session,attempt_id:attempt,parent_attempt_id:state.parent,
   occurred_at:new Date().toISOString(),consent_version:CONSENT_VERSION,algorithm_version:'1.1.0',
   is_alternative:state.alternative,previous_result_letter:state.previousResult,
-  analytics_consent:true,names_consent:true,deletion_token:getDeletionToken(),
+  analytics_consent:true,names_consent:state.namesConsent,deletion_token:getDeletionToken(),
   name_one:state.a,name_two:state.b,variations:state.variations
  });
  if(state.attempt===attempt)state.recorded=ok;
  return ok;
 }
 async function recordFeedback(liked,wantsChange){
+ if(!state.analyticsConsent)return;
  // The feedback POST must follow a confirmed attempt write, not race it.
  const attempt=state.attempt,session=getSession(),desired=state.desired;
  const stored=await state.recordPromise;
@@ -215,6 +219,19 @@ async function recordFeedback(liked,wantsChange){
  await sendResearch('PATCH',{session_id:session,attempt_id:attempt,
   liked_result:liked,wants_change:wantsChange,desired_letter:desired});
 }
+$('deleteSavedHistory').onclick=async()=>{
+ const session_id=localStorage.getItem('flames-session-v2');
+ const deletion_token=localStorage.getItem('flames-delete-token-v2');
+ if(!session_id||!deletion_token)return msg('No saved history on this browser.');
+ if(!window.confirm('Permanently delete all FLAMES results and names saved from this browser session?'))return;
+ try{
+  const r=await fetch(RESEARCH_API_URL,{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({session_id,deletion_token})});
+  if(!r.ok)throw new Error('deletion failed');
+  localStorage.removeItem('flames-session-v2');localStorage.removeItem('flames-delete-token-v2');
+  state.session=null;state.deletionToken=null;state.recorded=false;
+  msg('Your saved FLAMES history was deleted.');
+ }catch{msg('Could not delete history right now. Please try again or contact the operator.');}
+};
 $('likedYes').onclick=()=>{
  state.feedback=true;$('feedbackNote').textContent='awww, the universe is blushing! 💗';
  document.querySelectorAll('.feedback-button').forEach(b=>b.disabled=true);
